@@ -1,0 +1,6 @@
+# 本地部署脚本与辅助文件，不进公开落地页仓库
+deploy.ps1
+_shots/
+report.json
+*.bak
+*.bak.*

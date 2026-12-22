@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>票档 · 本地发票整理归档工具｜批量识别 + 自动重命名 + 导出 Excel</title>
+<meta name="description" content="给手里 20–50 家客户的兼职代账会计 / 小代账公司：月初发票拖进来批量识别、按销售方+日期+金额自动重命名、抽字段一键导出 Excel。纯本地运行，数据不出你自己电脑。">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<style>
+:root{
+  --primary:#1F4E79; --primary-hover:#2A6299; --primary-active:#163A5C;
+  --accent:#2C8C6C; --bg:#F5F7FA; --surface:#FFFFFF; --subtle:#EEF2F7;
+  --border:#DCE3EC; --text:#1F2733; --muted:#5A6678; --disabled:#9AA5B5;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",Arial,sans-serif;
+  color:var(--text); background:var(--bg); line-height:1.7; font-size:16px;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+img{max-width:100%; display:block;}
+a{color:var(--primary); text-decoration:none;}
+/* 长英文串 / URL 强制换行，避免窄屏横向溢出 */
+.quote .src a, footer .src a, .sha, .dl-file, .dl-peruser, .dl-meta code{word-break:break-all; overflow-wrap:anywhere;}
+h1{overflow-wrap:break-word;}
+@media(max-width:480px){
+  h1{font-size:23px !important; line-height:1.5; letter-spacing:0;}
+  .wrap{padding:0 18px;}
+}
+.wrap{max-width:1120px; margin:0 auto; padding:0 24px;}
+
+/* ===== 顶部导航 ===== */
+header{position:sticky; top:0; z-index:50; background:rgba(255,255,255,.95); backdrop-filter:blur(8px); border-bottom:1px solid var(--border);}
+.nav{display:flex; align-items:center; justify-content:space-between; height:64px;}
+.nav .brand img{height:34px; width:auto;}
+.nav .links{display:flex; gap:28px; align-items:center;}
+.nav .links a{color:var(--muted); font-size:15px;}
+.nav .links a:hover{color:var(--primary);}
+.btn{display:inline-block; border-radius:8px; font-weight:600; cursor:pointer; border:none; font-size:16px; padding:12px 22px; transition:background .15s; font-family:inherit;}
+.btn-primary{background:var(--primary); color:#fff;}
+.btn-primary:hover{background:var(--primary-hover);}
+.btn-ghost{background:#fff; color:var(--primary); border:1.5px solid var(--primary);}
+.btn-ghost:hover{background:var(--subtle);}
+.nav .btn{padding:9px 18px; font-size:14px;}
+@media(max-width:760px){ .nav .links a{display:none;} }
+
+/* ===== Hero ===== */
+.hero{background:linear-gradient(180deg,#fff 0%,var(--bg) 100%); padding:64px 0 56px;}
+.hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:48px; align-items:center;}
+.eyebrow{display:inline-block; background:#E6F0FB; color:var(--primary); font-size:13px; font-weight:600; padding:5px 12px; border-radius:999px; margin-bottom:18px;}
+h1{font-size:38px; line-height:1.3; font-weight:700; letter-spacing:.5px;}
+h1 .hl{color:var(--primary);}
+.subtitle{color:var(--muted); font-size:18px; margin:18px 0 28px;}
+.cta-row{display:flex; gap:14px; flex-wrap:wrap; align-items:center;}
+.cta-note{font-size:13px; color:var(--disabled); margin-top:14px;}
+.hero-art{background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; box-shadow:0 18px 40px rgba(31,95,191,.10);}
+@media(max-width:860px){
+  .hero-grid{grid-template-columns:1fr; gap:32px;}
+  h1{font-size:28px;} .subtitle{font-size:16px;}
+}
+
+/* ===== 通用区块 ===== */
+section{padding:64px 0;}
+.sec-head{text-align:center; max-width:720px; margin:0 auto 44px;}
+.sec-head h2{font-size:28px; margin-bottom:12px;}
+.sec-head p{color:var(--muted);}
+
+/* ===== 痛点 ===== */
+.pain{background:#fff;}
+.quotes{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+.quote{background:var(--subtle); border-radius:var(--radius); padding:28px; position:relative;}
+.quote .mark{font-size:44px; color:var(--primary); line-height:1; font-family:Georgia,serif;}
+.quote blockquote{font-size:17px; font-weight:600; margin:8px 0 16px;}
+.quote .src{font-size:13px; color:var(--muted);}
+.quote .src a{word-break:break-all;}
+@media(max-width:760px){ .quotes{grid-template-columns:1fr;} }
+
+/* ===== 三步方案 ===== */
+.steps{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+.step{background:#fff; border:1px solid var(--border); border-radius:var(--radius); padding:30px 26px; text-align:center;}
+.step .num{display:inline-flex; width:30px; height:30px; border-radius:50%; background:var(--primary); color:#fff; font-weight:700; align-items:center; justify-content:center; margin-bottom:14px;}
+.step img{height:120px; width:auto; margin:0 auto 16px;}
+.step h3{font-size:18px; margin-bottom:10px;}
+.step p{color:var(--muted); font-size:14px;}
+@media(max-width:860px){ .steps{grid-template-columns:1fr;} }
+
+/* ===== 应用截图 ===== */
+.shot-sec{background:#fff;}
+.shot-frame{max-width:900px; margin:0 auto; background:#fff; border:1px solid var(--border); border-radius:16px; overflow:hidden; box-shadow:0 18px 40px rgba(31,95,191,.10);}
+.shot-frame .bar{display:flex; gap:8px; padding:12px 16px; background:var(--subtle); border-bottom:1px solid var(--border);}
+.shot-frame .bar i{width:11px;height:11px;border-radius:50%;background:var(--border);}
+.shot-cap{text-align:center; color:var(--muted); font-size:14px; margin-top:16px;}
+
+/* ===== 信任 ===== */
+.trust-grid{display:grid; grid-template-columns:.9fr 1.1fr; gap:48px; align-items:center;}
+.trust-grid img{background:#fff; border:1px solid var(--border); border-radius:18px; padding:24px;}
+.trust-list{list-style:none; display:grid; gap:14px;}
+.trust-list li{display:flex; gap:12px; align-items:flex-start; background:#fff; border:1px solid var(--border); border-radius:10px; padding:14px 16px; font-size:15px;}
+.trust-list .ck{flex:none; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; margin-top:2px;}
+@media(max-width:860px){ .trust-grid{grid-template-columns:1fr;} }
+
+/* ===== 定价 ===== */
+.price-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:760px; margin:0 auto;}
+.price{background:#fff; border:1px solid var(--border); border-radius:16px; padding:32px 28px; position:relative;}
+.price.prod{border:2px solid var(--primary);}
+.badge{position:absolute; top:-13px; left:24px; background:var(--accent); color:#fff; font-size:12px; font-weight:600; padding:4px 12px; border-radius:999px;}
+.price h3{font-size:20px; margin-bottom:6px;}
+.price .price-tag{font-size:34px; font-weight:700; color:var(--primary); margin:10px 0 2px;}
+.price .price-tag small{font-size:14px; color:var(--muted); font-weight:400;}
+.price .ver{font-size:12px; color:var(--disabled); margin-bottom:16px;}
+.price ul{list-style:none; display:grid; gap:10px; font-size:14px; color:var(--muted); margin-bottom:22px;}
+.price ul li::before{content:"✓ "; color:var(--accent); font-weight:700;}
+@media(max-width:760px){ .price-grid{grid-template-columns:1fr;} }
+
+/* ===== 下载 ===== */
+.dl{background:#fff;}
+.dl-card{max-width:760px; margin:0 auto; background:var(--subtle); border:1px solid var(--border); border-radius:16px; padding:30px 28px;}
+.dl-file{font-family:Consolas,Menlo,monospace; font-size:15px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin:16px 0; word-break:break-all;}
+.dl-peruser{background:#E7F3EE; border:1px solid #BFE3D2; color:#1E5C45; border-radius:10px; padding:12px 14px; margin:0 0 16px; font-size:14px; line-height:1.7;}
+.dl-meta{color:var(--muted); font-size:14px; margin-bottom:18px;}
+.sha{background:#10233f; color:#Bcd0ee; border-radius:10px; padding:16px; margin:16px 0; font-family:Consolas,Menlo,monospace; font-size:13px; word-break:break-all; line-height:1.8;}
+.sha b{color:#fff;}
+.dl-note{font-size:13px; color:var(--disabled); margin-top:14px; line-height:1.8;}
+
+/* ===== FAQ ===== */
+.faq{background:#fff;}
+.faq details{background:#fff; border:1px solid var(--border); border-radius:10px; padding:18px 20px; margin-bottom:12px;}
+.faq summary{cursor:pointer; font-weight:600; font-size:16px; list-style:none; position:relative; padding-right:28px;}
+.faq summary::-webkit-details-marker{display:none;}
+.faq summary::after{content:"+"; position:absolute; right:0; top:0; font-size:22px; color:var(--primary); font-weight:400;}
+.faq details[open] summary::after{content:"–";}
+.faq details p{color:var(--muted); margin-top:12px; font-size:15px;}
+
+/* ===== 免费版 / Pro 对比 ===== */
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:820px; margin:0 auto;}
+.cmp{background:#fff; border:1px solid var(--border); border-radius:16px; padding:30px 28px;}
+.cmp.pro{border:2px solid var(--primary);}
+.cmp h3{font-size:21px; margin-bottom:4px;}
+.cmp .tag{display:inline-block; font-size:12px; padding:3px 10px; border-radius:999px; margin:8px 0 16px;}
+.cmp.free .tag{background:var(--subtle); color:var(--muted);}
+.cmp.pro .tag{background:#E7F3EE; color:var(--accent); font-weight:600;}
+.cmp ul{list-style:none; display:grid; gap:10px; font-size:14px; color:var(--muted); margin-bottom:22px;}
+.cmp ul li::before{content:"✓ "; color:var(--accent); font-weight:700;}
+.cmp ul li.off::before{content:"— "; color:var(--disabled);}
+.cmp .note{font-size:13px; color:var(--disabled); margin-top:12px;}
+@media(max-width:760px){ .compare{grid-template-columns:1fr;} }
+
+/* ===== 离线激活 / 更新 / 隐私承诺 ===== */
+.offline{background:#fff;}
+.off-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:8px;}
+.off-card{background:var(--subtle); border-radius:14px; padding:24px;}
+.off-card h4{font-size:16px; margin-bottom:10px; color:var(--primary);}
+.off-card p{font-size:14px; color:var(--muted); line-height:1.8;}
+@media(max-width:860px){ .off-grid{grid-template-columns:1fr;} }
+.privacy-banner{background:#E7F3EE; border:1px solid #BFE3D2; border-radius:14px; padding:22px 26px; margin-top:36px; font-size:15px; color:#1E5C45; line-height:1.9;}
+.privacy-banner b{color:#14503A;}
+
+/* ===== 更新日志 ===== */
+.changelog{max-width:820px; margin:0 auto; text-align:left;}
+.cl-item{background:#fff; border:1px solid var(--border); border-radius:12px; padding:22px 24px; margin-bottom:16px;}
+.cl-item .ver{font-size:17px; font-weight:700; color:var(--primary);}
+.cl-item .date{font-size:13px; color:var(--disabled); margin-left:10px; font-weight:400;}
+.cl-item ul{margin:12px 0 0 20px; color:var(--muted); font-size:14px; line-height:1.9;}
+
+/* ===== 联系作者 ===== */
+.contact-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:760px; margin:0 auto;}
+.c-card{background:#fff; border:1px solid var(--border); border-radius:14px; padding:26px; text-align:center;}
+.c-card .lbl{color:var(--muted); font-size:14px; margin-bottom:10px;}
+.c-card .val{font-size:19px; font-weight:700; color:var(--primary); word-break:break-all; margin-bottom:14px;}
+.c-card .val.placeholder{color:var(--disabled); font-weight:400; font-size:15px;}
+@media(max-width:760px){ .contact-grid{grid-template-columns:1fr;} }
+
+/* ===== 底部 CTA / 页脚 ===== */
+.final-cta{background:var(--primary); color:#fff; text-align:center;}
+.final-cta h2{font-size:26px; margin-bottom:10px;}
+.final-cta p{color:#DCE7F7; margin-bottom:24px;}
+.final-cta .btn-ghost{background:#fff; color:var(--primary); border-color:#fff;}
+footer{background:#10233f; color:#9FB0C8; font-size:13px; padding:36px 0;}
+footer .disc{color:#E6EDF7; margin-bottom:16px; font-weight:600;}
+footer a{color:#Bcd0ee; word-break:break-all;}
+footer .src{line-height:1.9;}
+
+/* ===== 弹窗 toast ===== */
+.toast{position:fixed; left:50%; bottom:36px; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:14px 22px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:.25s; z-index:100; max-width:90vw;}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="assets/img/logo-horizontal.png" alt="票档"></a>
+    <nav class="links">
+      <a href="#pain">痛点</a>
+      <a href="#how">三步方案</a>
+      <a href="#trust">为什么放心</a>
+      <a href="#price">版本对比</a>
+      <a href="#download">下载</a>
+      <a href="#faq">常见问题</a>
+      <button class="btn btn-primary" data-cta>免费试用</button>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ===== Hero ===== -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">纯本地 Windows · 发票整理归档小工具</span>
+        <h1>月初发票整理到崩溃？<br><span class="hl">批量识别 + 自动重命名 + 抽字段导出 Excel</span>，数据不出你自己电脑</h1>
+        <p class="subtitle">给手里 20–50 家客户的兼职代账会计 / 小代账公司。</p>
+        <div class="cta-row">
+          <button class="btn btn-primary" data-cta>免费下载（每月 100 张）</button>
+          <button class="btn btn-ghost" data-contact>咨询 Pro 授权（微信 / 邮件）</button>
+        </div>
+        <p class="cta-note">免费版每月 100 张、永久可用；Pro 一次买断，价格由作者最终确定。</p>
+      </div>
+      <div class="hero-art">
+        <img src="assets/img/hero.png" alt="一堆发票拖入后自动整理成有序档案，再导出 Excel">
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 痛点 ===== -->
+  <section class="pain" id="pain">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>月初，几乎每个代账会计都在经历这些</h2>
+        <p>下面两段都是真实从业者的原话，出处附后。</p>
+      </div>
+      <div class="quotes">
+        <div class="quote">
+          <div class="mark">“</div>
+          <blockquote>初级会计超过 60% 的时间耗费在票据录入、分类和核对上。</blockquote>
+          <p class="src">—— 中华网科技 ·《金蝶 AI 星辰如何重塑中小企业财税效率》，2025-12-19<br>
+          来源：<a href="https://tech.china.com/articles/20251219/202512191784083.html" target="_blank" rel="noopener">tech.china.com/articles/20251219/202512191784083.html</a></p>
+        </div>
+        <div class="quote">
+          <div class="mark">“</div>
+          <blockquote>一到月初就焦虑，看着桌子上满满的材料就头疼，陆续还会收到各家公司一沓一沓的发票。</blockquote>
+          <p class="src">—— 微头条 · 代理记账会计自述，2025-12-22<br>
+          来源：<a href="https://weitoutiao.zjurl.cn/rogue/topic_share/?concern_id=1797357204816939&prevent_activate=1" target="_blank" rel="noopener">weitoutiao.zjurl.cn · #代理记账会计#</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 三步方案 ===== -->
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>三步，把一堆发票整理成能用的档案</h2>
+        <p>不逐张点开、不手敲金额税号，原文件不被改动。</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <span class="num">1</span>
+          <img src="assets/img/feature-batch-import.png" alt="批量导入发票">
+          <h3>拖进来，批量识别</h3>
+          <p>把一堆 PDF / OFD / 图片发票（JPG PNG BMP TIF）整个文件夹拖进来，一次性批量识别，不用逐张开。</p>
+        </div>
+        <div class="step">
+          <span class="num">2</span>
+          <img src="assets/img/feature-auto-rename.png" alt="自动重命名">
+          <h3>自动重命名归档</h3>
+          <p>自动按「销售方 + 日期 + 金额」重命名，文件名一眼认得出是哪张票，归档不乱。</p>
+        </div>
+        <div class="step">
+          <span class="num">3</span>
+          <img src="assets/img/feature-export-excel.png" alt="导出 Excel">
+          <h3>抽字段，一键导出 Excel</h3>
+          <p>抽出金额 / 税号 / 日期 / 销售方等字段，一键导出 Excel，再复制进你自己的代账系统。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 结果校正亮点 ===== -->
+  <section id="review">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>人工核对最耗时？低置信自动高亮</h2>
+        <p>低置信黄底、缺失红底，Enter 键逐格快速校正，核对效率翻倍。</p>
+      </div>
+      <div class="shot-frame">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <img src="assets/img/results-correction.png" alt="结果表格：已校正白底、低置信黄底、缺失红底三态，价税合计列首屏可见">
+      </div>
+      <p class="shot-cap">▲ 结果表格示意：已校正行白底、低置信行黄底、缺失行红底（数据为虚构中性示例）</p>
+    </div>
+  </section>
+
+  <!-- ===== 应用截图 ===== -->
+  <section class="shot-sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>就是这么一个干净的小窗口</h2>
+        <p>纯本地 Windows 桌面程序，打开即用，不需要注册、不联网也能跑。</p>
+      </div>
+      <div class="shot-frame">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <img src="assets/img/app-drag.png" alt="票档主界面：把发票文件或整个文件夹拖到这里">
+      </div>
+      <p class="shot-cap">▲ 实际界面截图（空拖拽状态，未含任何真实票据数据）</p>
+    </div>
+  </section>
+
+  <!-- ===== 信任 / 隐私 ===== -->
+  <section id="trust">
+    <div class="wrap trust-grid">
+      <div>
+        <img src="assets/img/feature-privacy-shield.png" alt="本地隐私盾牌：数据不出本机">
+      </div>
+      <div>
+        <div class="sec-head" style="text-align:left; margin:0 0 24px;">
+          <h2>为什么敢把客户的票交给它</h2>
+          <p>它只做「整理」这一层，边界划得很清楚。</p>
+        </div>
+        <ul class="trust-list">
+          <li><span class="ck">✓</span><span><b>纯本地运行</b>，默认完全离线，发票数据不出你自己的电脑。</span></li>
+          <li><span class="ck">✓</span><span><b>不做账务 / 凭证 / 科目</b>，不替你做账、不做报税。</span></li>
+          <li><span class="ck">✓</span><span><b>不接任何代账系统</b>，只帮你整理好文件、导出表格给你。</span></li>
+          <li><span class="ck">✓</span><span><b>不碰银行流水</b>，不做银企互联、不批量取票。</span></li>
+          <li><span class="ck">✓</span><span><b>无税务责任</b>：本工具不承担税务责任，导出数据请人工复核后入账。</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 免费版 / Pro 对比 ===== -->
+  <section id="price" class="shot-sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>免费版 / Pro 版，怎么选</h2>
+        <p>核心识别、校验、导出在免费版里就完整可用；Pro 只是去掉用量上限与导出标注。</p>
+      </div>
+      <div class="compare">
+        <div class="cmp free">
+          <h3>免费版</h3>
+          <span class="tag">永久免费 · 纯本地</span>
+          <ul>
+            <li>核心识别 / 校验 / 导出 Excel 完整可用</li>
+            <li>每月 100 张票据</li>
+            <li>最多 2 个账套</li>
+            <li>固定重命名模板</li>
+            <li>导出表格含「票档免费版整理」标注</li>
+          </ul>
+          <button class="btn btn-ghost" data-cta>直接下载免费版</button>
+        </div>
+        <div class="cmp pro">
+          <h3>Pro 版</h3>
+          <span class="tag">14 天免费试用 · 一次买断</span>
+          <ul>
+            <li>无票据张数 / 账套数上限</li>
+            <li>全部重命名模板</li>
+            <li>导出表格无「免费版」标注</li>
+            <li>一次买断授权、长期使用（非订阅、不续费）</li>
+          </ul>
+          <p class="note">Pro 价格尚未由作者最终确定，不在这里虚标数字。</p>
+          <button class="btn btn-primary" data-contact>咨询 Pro 授权（微信 / 邮件）</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 离线授权 / 更新 / 隐私承诺 ===== -->
+  <section id="offline" class="offline">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>全程离线：激活、更新都不碰你的发票</h2>
+      </div>
+      <div class="off-grid">
+        <div class="off-card">
+          <h4>完全离线激活</h4>
+          <p>软件里一键复制「机器码」，微信 / 邮件发给作者换取激活码，粘贴即完成。全程不联网、不注册账号、不登录。</p>
+        </div>
+        <div class="off-card">
+          <h4>手动检查更新</h4>
+          <p>默认不联网、不自动检查；由你在菜单手动点「检查更新」（可在设置里开启自动检查）。更新包经数字签名与哈希校验，失败自动拒绝，支持 changelog 预览与确认安装。</p>
+        </div>
+        <div class="off-card">
+          <h4>只下载，不上传</h4>
+          <p>更新只在你确认后下载安装包到本地；激活与更新机制只涉及机器码与许可证，绝不上传任何发票内容。</p>
+        </div>
+      </div>
+      <div class="privacy-banner">
+        <b>隐私承诺：</b>发票数据全程不出本机——数电票 / 数字 PDF 直接读取，扫描件在本地 OCR。
+        识别在本地完成，<b>无登录、无账号、无云、无自动上传</b>；除你主动填写的云 OCR key 外，本机零外联。
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 下载 Windows 版 ===== -->
+  <section id="download" class="dl">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>下载 Windows 版</h2>
+        <p>纯本地安装包，免安装运行库；安装、运行、卸载均不联网。</p>
+      </div>
+      <div class="dl-card">
+        <h3 style="font-size:19px; margin-bottom:4px;">票档-Setup-v1.5.0.exe</h3>
+        <p class="dl-meta">v1.5.0 · 适用于 Windows 10 1903 及以上 / x64 · 无需预装 Python 或运行库；文件名、体积与校验和以 GitHub Release 实际上传文件为准。</p>
+        <div class="dl-file">票档-Setup-v1.5.0.exe（文件名以上传为准）</div>
+        <div class="dl-peruser">
+          <b>无需管理员权限 · 安装到当前用户</b>：安装全程不弹 UAC、不写入系统目录（装在 %LOCALAPPDATA%\Programs 下），更安全；以后自动更新也无需反复授权。
+        </div>
+        <a class="btn btn-primary" href="https://github.com/dafahaha/piaodang/releases/latest" target="_blank" rel="noopener">前往 GitHub Releases 下载</a>
+        <div class="sha">
+          <b>SHA-256 校验和</b>（以正式发布 Release 随附的 SHA256SUMS 文件为准；当前为预售验证页，未公开上传二进制，此处不预印未定稿的哈希）<br>
+          上传后可在 Release 页面查看与比对
+        </div>
+        <p class="dl-meta">下载后请校验：在安装包目录运行
+          <code style="background:var(--subtle); padding:2px 6px; border-radius:4px;">Get-FileHash .\票档-Setup-v1.5.0.exe -Algorithm SHA256</code>
+         ，与 Release 页 SHA256SUMS 中的字符一致再安装。首次运行 SmartScreen 提示时选「更多信息 → 仍要运行」。
+        </p>
+        <p class="dl-note">说明：下载与校验和链接在 GitHub Release 正式发布后生效；当前为预售验证页，安装包尚未公开上传。本页不存放安装包二进制。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 更新日志 ===== -->
+  <section id="changelog" class="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>更新日志</h2>
+      </div>
+      <div class="changelog">
+        <div class="cl-item">
+          <span class="ver">v1.5.0</span><span class="date">2026-10</span>
+          <ul>
+            <li>免费版口径统一：每月 100 张票据、最多 2 个账套、14 天试用；Pro 为离线一次性买断授权、不续费，价格待公布。</li>
+            <li>本地安装包就绪（per-user 最低权限安装，无需管理员权限 / UAC）；当前为本地 Release 就绪，尚未公开发布、未联网上传。</li>
+          </ul>
+        </div>
+        <div class="cl-item">
+          <span class="ver">v1.2.0</span><span class="date">2026-10</span>
+          <ul>
+            <li>离线授权：免费版 / Pro 分层、14 天试用、离线机器码激活（不联网、不注册账号）。</li>
+            <li>自动更新：默认不联网、Ed25519 签名 + 哈希校验 + 防降级，支持失败回滚。</li>
+            <li>安全加固：PDF / 图片资源上限与路径穿越防护、公式注入变体防护、图片安全降采样不丢票、Qt 纯文本渲染、更新下载目录权限收紧、卸载可选彻底清理。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FAQ ===== -->
+  <section id="faq" class="faq">
+    <div class="wrap" style="max-width:820px;">
+      <div class="sec-head">
+        <h2>常见问题</h2>
+      </div>
+      <details>
+        <summary>我的客户发票会被上传到云端吗？</summary>
+        <p>不会。默认完全离线运行，数据不出你自己的电脑。只有你主动在设置里填入云 OCR 的 API key、并在逐票确认弹窗里点「同意」时，那一张票才会发到你指定的识别服务；关闭后零网络请求。</p>
+      </details>
+      <details>
+        <summary>它会帮我做账、报税吗？</summary>
+        <p>不会。它不做账务 / 凭证 / 科目，不做报税，也不接任何代账系统、不碰银行流水。它只做「整理」这一层：识别、重命名、抽字段导出 Excel，最后由你把表格复制进自己的代账系统。</p>
+      </details>
+      <details>
+        <summary>支持哪些发票格式？</summary>
+        <p>支持 PDF / OFD / 图片（JPG、PNG、BMP、TIF）。其中 OFD / XML 数电票可免 OCR 直接抽出全部字段；常见增值税发票的金额、税号、日期、销售方等字段会抽取后供你核对。</p>
+      </details>
+      <details>
+        <summary>识别出来的数据准吗？</summary>
+        <p>表格可编辑、低置信度项会高亮，方便你键盘快速校正。但工具不替你担责——本工具不承担税务责任，导出数据请人工复核后再入账。</p>
+      </details>
+      <details>
+        <summary>原发票文件会被改动吗？</summary>
+        <p>不会。原文件零改动，输出是新命名的文件副本和一张 Excel / CSV，全程可逆。</p>
+      </details>
+      <details>
+        <summary>免费版和 Pro 版有什么区别？怎么获得 Pro？</summary>
+        <p>免费版永久可用，每月 100 张、最多 2 个账套、固定重命名模板，导出表格带「票档免费版整理」标注。Pro 无张数 / 账套上限、全部重命名模板、无导出标注，一次买断授权、长期使用（非订阅、不续费），含 14 天免费试用。Pro 价格尚未最终确定；点页面上的「咨询 Pro 授权（微信 / 邮件）」联系作者即可，激活为完全离线的机器码方式，不联网、不注册账号。</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== 底部 CTA ===== -->
+  <section class="final-cta">
+    <div class="wrap">
+      <h2>月初那沓发票，交给票档先整理一遍</h2>
+      <p>免费版每月 100 张，先把最头疼的那一坨试一遍。</p>
+      <button class="btn btn-ghost" data-cta>免费下载（每月 100 张）</button>
+    </div>
+  </section>
+
+  <!-- ===== 联系作者 / 咨询 ===== -->
+  <section id="contact" class="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>联系作者 / 咨询</h2>
+        <p>试用、提意见、锁价都可以直接找我，本人回复，不设客服话术。</p>
+      </div>
+      <div class="contact-grid">
+        <div class="c-card">
+          <div class="lbl">邮箱</div>
+          <div class="val" id="c-email"><span class="placeholder">邮箱即将公布</span></div>
+          <a class="btn btn-ghost" id="c-email-btn" href="#" style="display:none;">发邮件咨询</a>
+        </div>
+        <div class="c-card">
+          <div class="lbl">微信（加好友请备注「票档」）</div>
+          <div class="val" id="c-wechat"><span class="placeholder">微信号即将公布</span></div>
+          <button class="btn btn-primary" id="c-wechat-btn" style="display:none;" type="button">复制微信号</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="disc">免责声明：本工具不承担税务责任，导出数据请人工复核后入账。</p>
+    <p style="margin:10px 0;display:flex;gap:16px;flex-wrap:wrap">
+      <a href="legal/隐私政策.html">隐私政策</a>
+      <a href="legal/用户协议.html">用户协议</a>
+      <a href="legal/虚拟商品说明与退款规则.html">虚拟商品说明与退款规则</a>
+      <a href="#contact">联系客服</a>
+    </p>
+    <p>票档（PIAODANG）— 纯本地 Windows 发票整理归档工具。免费版永久可用（每月 100 张），Pro 一次买断、价格由作者最终确定；不做账务、不接代账系统、不碰银行流水、无税务责任。</p>
+    <p class="src">信息来源（痛点原话出处）：<br>
+      · 中华网科技《金蝶 AI 星辰如何重塑中小企业财税效率》2025-12-19：
+      <a href="https://tech.china.com/articles/20251219/202512191784083.html" target="_blank" rel="noopener">tech.china.com/articles/20251219/202512191784083.html</a><br>
+      · 微头条 #代理记账会计# 会计自述 2025-12-22：
+      <a href="https://weitoutiao.zjurl.cn/rogue/topic_share/?concern_id=1797357204816939&prevent_activate=1" target="_blank" rel="noopener">weitoutiao.zjurl.cn · #代理记账会计#</a>
+    </p>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+<script>
+/* =====================================================================
+ * 留资配置（GitHub Pages 无后端，不能真收集，这里只做跳转）。
+ * TODO(运营): 把下面两个常量替换成你的真实留资入口（问卷星 / 金数据 /
+ *   企业微信收集表 / 腾讯问卷链接均可）。留空时按钮只给提示、不伪造
+ *   "已登记/已记录"，避免虚报留资数与转化率。
+ * ===================================================================== */
+var LEAD_FORM_URL = "";   // 例: "https://www.wjx.top/你的问卷.aspx" —— 领免费试用版
+var DEPOSIT_URL   = "";   // 例: "https://your-form.example/pro授权登记" —— Pro 咨询入口
+
+/* =====================================================================
+ * 联系方式配置（TODO(作者): 填入你的真实邮箱 / 微信号。留空时页面只显示
+ *   "即将公布"占位，绝不伪造联系方式或"已有 N 人加群"之类数字。
+ * ===================================================================== */
+var AUTHOR_EMAIL  = "";   // 例: "piaodang@example.com"
+var AUTHOR_WECHAT = "";   // 例: "piaodang-kefu"
+/* ===================================================================== */
+(function(){
+  var toast=document.getElementById('toast'), t;
+  function show(msg){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(t); t=setTimeout(function(){toast.classList.remove('show');},3600); }
+
+  // 渲染联系方式（填了才显示真链接/复制按钮，否则保持诚实占位）
+  if(AUTHOR_EMAIL){
+    document.getElementById('c-email').textContent = AUTHOR_EMAIL;
+    var eb=document.getElementById('c-email-btn'); eb.style.display='inline-block'; eb.href='mailto:'+AUTHOR_EMAIL;
+  }
+  if(AUTHOR_WECHAT){
+    document.getElementById('c-wechat').textContent = AUTHOR_WECHAT;
+    var wb=document.getElementById('c-wechat-btn'); wb.style.display='inline-block';
+    wb.addEventListener('click',function(){
+      var done=function(){show('微信号已复制：'+AUTHOR_WECHAT);};
+      if(navigator.clipboard){ navigator.clipboard.writeText(AUTHOR_WECHAT).then(done,function(){show('微信号：'+AUTHOR_WECHAT+'（请手动复制）');}); }
+      else { show('微信号：'+AUTHOR_WECHAT+'（请手动复制）'); }
+    });
+  }
+  // 有配置则新开留资表单；未配置则给诚实提示（不假装已收集）
+  document.querySelectorAll('[data-cta]').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(LEAD_FORM_URL){ window.open(LEAD_FORM_URL,'noopener'); }
+      else { show('免费版安装包在下方「下载 Windows 版」区，经 GitHub Releases 发布后即可下载。'); document.getElementById('download').scrollIntoView({behavior:'smooth'}); }
+    });
+  });
+  // Pro 咨询：滚动到联系作者区（真实联系方式在该处，由 AUTHOR_WECHAT/AUTHOR_EMAIL 配置）
+  document.querySelectorAll('[data-contact]').forEach(function(b){
+    b.addEventListener('click',function(){ document.getElementById('contact').scrollIntoView({behavior:'smooth'}); });
+  });
+})();
+</script>
+</body>
+</html>
